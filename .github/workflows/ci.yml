@@ -33,12 +33,8 @@ jobs:
         run: npm run build
 
   lint:
-    name: Lint (advisory)
+    name: Lint
     runs-on: ubuntu-latest
-    # Non-blocking on purpose. `react-hooks/set-state-in-effect` is red in
-    # ThemeToggle and OverlayViewer; both are browser-verified and the fix is a
-    # real refactor, not a lint tidy. Visible on every PR until it is paid off.
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
