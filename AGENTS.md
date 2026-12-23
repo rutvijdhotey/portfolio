@@ -37,3 +37,9 @@ the vapor role title were added. Read "Session 6" at the bottom of `REBUILD_PROG
 
 The earlier photography-first rebuild is merged and lives on `main`; its
 handoff is [`PROGRESS.md`](PROGRESS.md) in the repo root.
+
+## Pull Requests & CI
+
+- After creating a pull request or pushing new commits to an open PR, always watch GitHub Actions checks to completion (`gh pr checks <pr> --watch`) before reporting the PR ready.
+- Never hand back a PR with red checks. If any CI job fails — including lint or advisory checks — inspect the logs (`gh run view <run-id> --log-failed`), fix the root cause autonomously, push the fix, and re-verify until every check is green.
+- If a failure is genuinely external or blocked (e.g., outage or missing secret), report the exact failing job and log error rather than silently ignoring it.
