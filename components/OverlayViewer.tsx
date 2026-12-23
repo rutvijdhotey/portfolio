@@ -1,7 +1,7 @@
 // components/OverlayViewer.tsx
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import gsap from 'gsap'
 import { GalleryItem, photoUrl, overlayWidth } from '@/lib/gallery-items'
 import './overlay.css'
@@ -17,7 +17,6 @@ interface Props {
 export default function OverlayViewer({ items, open, currentIndex, onClose, onNavigate }: Props) {
   const overlayRef = useRef<HTMLDivElement>(null)
   const mediaRef = useRef<HTMLElement | null>(null)
-  const [displayIndex, setDisplayIndex] = useState(currentIndex)
 
   // Nothing is mounted with a live src until the overlay is opened for the
   // first time — otherwise image #1 downloads at full resolution on every
@@ -27,11 +26,6 @@ export default function OverlayViewer({ items, open, currentIndex, onClose, onNa
   const hasOpenedRef = useRef(false)
   if (open) hasOpenedRef.current = true
   const hasOpened = hasOpenedRef.current
-
-  // Sync displayIndex when overlay opens or parent changes currentIndex
-  useEffect(() => {
-    if (open) setDisplayIndex(currentIndex)
-  }, [open, currentIndex])
 
   // Open/close animation — only reacts to `open`, never re-triggers on navigation
   useEffect(() => {
@@ -65,30 +59,29 @@ export default function OverlayViewer({ items, open, currentIndex, onClose, onNa
   useEffect(() => {
     if (!open) return
     for (const offset of [1, -1]) {
-      const neighbour = items[(displayIndex + offset + items.length) % items.length]
+      const neighbour = items[(currentIndex + offset + items.length) % items.length]
       if (!neighbour) continue
       const img = new Image()
       img.src = photoUrl(neighbour, overlayWidth(neighbour), 'avif')
     }
-  }, [open, displayIndex, items])
+  }, [open, currentIndex, items])
 
   function navigate(dir: number) {
     // Pause current video before navigating away
     if (mediaRef.current instanceof HTMLVideoElement) mediaRef.current.pause()
 
-    const next = (displayIndex + dir + items.length) % items.length
+    const next = (currentIndex + dir + items.length) % items.length
     const sign = dir > 0 ? 1 : -1
     gsap.to(mediaRef.current, {
       opacity: 0, x: sign * -40, duration: 0.2, ease: 'power2.in',
       onComplete: () => {
-        setDisplayIndex(next)
         onNavigate(next)
         gsap.fromTo(mediaRef.current, { opacity: 0, x: sign * 40 }, { opacity: 1, x: 0, duration: 0.3, ease: 'power2.out' })
       },
     })
   }
 
-  const item = items[displayIndex]
+  const item = items[currentIndex]
 
   if (!hasOpened || !item) {
     return <div ref={overlayRef} className="overlay" aria-hidden="true" />
@@ -110,7 +103,7 @@ export default function OverlayViewer({ items, open, currentIndex, onClose, onNa
       />
 
       <button className="overlay-arrow overlay-arrow--next" onClick={() => navigate(1)}>→</button>
-      <span className="overlay-counter">{displayIndex + 1} / {items.length}</span>
+      <span className="overlay-counter">{currentIndex + 1} / {items.length}</span>
     </div>
   )
 }

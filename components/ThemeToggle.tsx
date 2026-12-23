@@ -1,23 +1,44 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useSyncExternalStore } from 'react'
 import { resolveTheme, nextTheme, THEME_STORAGE_KEY, type Theme } from '@/lib/theme'
 
-export default function ThemeToggle() {
-  const [theme, setTheme] = useState<Theme | null>(null)
+function readClientTheme(): Theme {
+  const attr = document.documentElement.dataset.theme
+  if (attr === 'dark' || attr === 'light') return attr
+  const stored = localStorage.getItem(THEME_STORAGE_KEY)
+  const prefersLight = window.matchMedia('(prefers-color-scheme: light)').matches
+  return resolveTheme(stored, prefersLight)
+}
 
-  useEffect(() => {
-    const stored = localStorage.getItem(THEME_STORAGE_KEY)
-    const prefersLight = window.matchMedia('(prefers-color-scheme: light)').matches
-    setTheme(resolveTheme(stored, prefersLight))
-  }, [])
+function subscribeTheme(onStoreChange: () => void): () => void {
+  const observer = new MutationObserver(onStoreChange)
+  observer.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['data-theme'],
+  })
+  const media = window.matchMedia('(prefers-color-scheme: light)')
+  media.addEventListener('change', onStoreChange)
+  window.addEventListener('storage', onStoreChange)
+  return () => {
+    observer.disconnect()
+    media.removeEventListener('change', onStoreChange)
+    window.removeEventListener('storage', onStoreChange)
+  }
+}
+
+export default function ThemeToggle() {
+  const theme = useSyncExternalStore<Theme | null>(
+    subscribeTheme,
+    readClientTheme,
+    () => null,
+  )
 
   function flip() {
     if (!theme) return
     const next = nextTheme(theme)
     document.documentElement.dataset.theme = next
-    localStorage.setItem(THEME_STORAGE_KEY, next)
-    setTheme(next)
+    try { localStorage.setItem(THEME_STORAGE_KEY, next) } catch {}
   }
 
   // Render a placeholder until the client knows the theme, so the label is
